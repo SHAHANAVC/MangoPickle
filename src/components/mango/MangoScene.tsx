@@ -1,8 +1,8 @@
 import { Environment, Lightformer } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { cameraState, lightState } from "./mangoState";
+import { cameraState, cutState, jarState, lightState, storyStage } from "./mangoState";
 import { MangoCutRig } from "./rigs/MangoCutRig";
 import { MangoRig } from "./rigs/MangoRig";
 import { PickleJarRig } from "./rigs/PickleJarRig";
@@ -10,16 +10,23 @@ import { SaltBurst } from "./SaltBurst";
 
 export interface MangoSceneProps {
   reducedMotion?: boolean;
+  onReady?: () => void;
 }
 
 const _lookTarget = new THREE.Vector3();
 
-function SceneRigController() {
+interface SceneRigControllerProps {
+  phase4Mounted: boolean;
+  onRequestPhase4: () => void;
+}
+
+function SceneRigController({ phase4Mounted, onRequestPhase4 }: SceneRigControllerProps) {
   const { camera } = useThree();
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const rimLightRef = useRef<THREE.DirectionalLight>(null);
   const spotLightRef = useRef<THREE.SpotLight>(null);
   const shadowMatRef = useRef<THREE.ShadowMaterial>(null);
+  const requestedRef = useRef(false);
 
   useFrame(() => {
     camera.position.set(cameraState.x, cameraState.y, cameraState.z);
@@ -38,6 +45,15 @@ function SceneRigController() {
     if (rimLightRef.current) rimLightRef.current.intensity = lightState.rimIntensity;
     if (spotLightRef.current) spotLightRef.current.intensity = lightState.spotIntensity;
     if (shadowMatRef.current) shadowMatRef.current.opacity = lightState.shadowOpacity;
+
+    if (
+      !phase4Mounted &&
+      !requestedRef.current &&
+      (storyStage.progress > 0.14 || cutState.active > 0 || jarState.visible > 0)
+    ) {
+      requestedRef.current = true;
+      onRequestPhase4();
+    }
   });
 
   return (
@@ -77,7 +93,6 @@ function SceneRigController() {
         color="#ffe6b8"
       />
 
-      {/* Lightweight shadow catcher aligned with the dark wood spice table */}
       <mesh position={[0, -1.72, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[12, 12]} />
         <shadowMaterial
@@ -91,12 +106,29 @@ function SceneRigController() {
   );
 }
 
-export default function MangoScene({ reducedMotion = false }: MangoSceneProps) {
+export default function MangoScene({ reducedMotion = false, onReady }: MangoSceneProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [phase4Mounted, setPhase4Mounted] = useState(reducedMotion);
+
+  // Defer Phase 4 rigs (20 chunks + glass jar + spices) until browser idle so hero loads fast
+  useEffect(() => {
+    if (phase4Mounted) return;
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(() => setPhase4Mounted(true), { timeout: 1400 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(() => setPhase4Mounted(true), 800);
+    return () => window.clearTimeout(timer);
+  }, [phase4Mounted]);
 
   const handleRigReady = useCallback(() => {
     const heroScreen = containerRef.current?.parentElement;
     heroScreen?.setAttribute("data-scene-ready", "true");
+    onReady?.();
+  }, [onReady]);
+
+  const handleRequestPhase4 = useCallback(() => {
+    setPhase4Mounted(true);
   }, []);
 
   useEffect(() => {
@@ -122,10 +154,10 @@ export default function MangoScene({ reducedMotion = false }: MangoSceneProps) {
           gl.toneMappingExposure = 1.05;
         }}
       >
-        <SceneRigController />
+        <SceneRigController phase4Mounted={phase4Mounted} onRequestPhase4={handleRequestPhase4} />
 
-        {/* frames={1} bakes the studio cubemap once on mount for integrated GPU efficiency */}
-        <Environment resolution={128} frames={1}>
+        {/* resolution=64 & frames=1 keeps PMREM environment bake lightweight on Intel iGPU */}
+        <Environment resolution={64} frames={1}>
           <Lightformer intensity={2.1} position={[0, 5, 0]} scale={[10, 10, 1]} />
           <Lightformer
             intensity={1.35}
@@ -144,8 +176,12 @@ export default function MangoScene({ reducedMotion = false }: MangoSceneProps) {
         </Environment>
 
         <MangoRig reducedMotion={reducedMotion} onReady={handleRigReady} />
-        <MangoCutRig />
-        <PickleJarRig />
+        {phase4Mounted && (
+          <>
+            <MangoCutRig />
+            <PickleJarRig />
+          </>
+        )}
         <SaltBurst />
       </Canvas>
     </div>

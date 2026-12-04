@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDownRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import MangoScene from "@/components/mango/MangoScene";
-import { setupMangoStory } from "@/components/mango/storyTimeline";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { setupMangoStory, type StoryTimelineController } from "@/components/mango/storyTimeline";
 import { AamrasaSections } from "@/components/sections/AamrasaSections";
 import heroImg from "@/assets/hero-spices.jpg";
+
+const MangoScene = lazy(() => import("@/components/mango/MangoScene"));
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -32,7 +33,14 @@ function Index() {
   const rootRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
   const chapterLabelRef = useRef<HTMLSpanElement>(null);
+  const storyCtrlRef = useRef<StoryTimelineController | null>(null);
+  const sceneReadyRef = useRef(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+
+  const handleSceneReady = useCallback(() => {
+    sceneReadyRef.current = true;
+    storyCtrlRef.current?.notifySceneReady();
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -45,14 +53,17 @@ function Index() {
       return () => mq.removeEventListener("change", onMotionChange);
     }
 
-    const cleanupStory = setupMangoStory({
+    const controller = setupMangoStory({
       root: rootRef.current,
       progressBarEl: progressBarRef.current,
       chapterLabelEl: chapterLabelRef.current,
+      sceneAlreadyReady: sceneReadyRef.current,
     });
+    storyCtrlRef.current = controller;
 
     return () => {
-      cleanupStory();
+      controller.cleanup();
+      storyCtrlRef.current = null;
       mq.removeEventListener("change", onMotionChange);
     };
   }, []);
@@ -103,11 +114,17 @@ function Index() {
             <div className="spotlight pointer-events-none absolute inset-0 z-[5] bg-[image:var(--spotlight)] opacity-0" />
 
             <div
-              className="mango-canvas pointer-events-none absolute inset-0 z-10"
+              className={
+                reducedMotion
+                  ? "mango-canvas pointer-events-none sticky top-0 z-10 h-screen"
+                  : "mango-canvas pointer-events-none absolute inset-0 z-10"
+              }
               data-testid="mango-canvas"
               aria-hidden="true"
             >
-              <MangoScene reducedMotion={reducedMotion} />
+              <Suspense fallback={null}>
+                <MangoScene reducedMotion={reducedMotion} onReady={handleSceneReady} />
+              </Suspense>
             </div>
 
             {/* Mobile legibility scrim when story chapters sit below the 3D subject */}
@@ -256,7 +273,7 @@ function Index() {
                   <button
                     type="button"
                     onClick={handleDiscoverClick}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-6 py-3 text-xs font-medium uppercase tracking-[0.25em] text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="aamrasa-btn inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-6 py-3 text-xs font-medium uppercase tracking-[0.25em] text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     Discover Aamrasa
                     <ArrowDownRight className="h-4 w-4" aria-hidden="true" />

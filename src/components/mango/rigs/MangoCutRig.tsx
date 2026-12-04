@@ -46,29 +46,35 @@ function ProceduralMangoCutRig() {
       roughness: 0.85,
     });
 
-    // Each chunk has lightweight material instances sharing the same compiled WebGLProgram
-    // so individual wedges glaze golden the moment they enter the mustard oil.
-    const chunkMaterials = chunks.map(() => {
-      const outer = new THREE.MeshPhysicalMaterial({
-        map: mangoTex.fleshAlbedo,
-        bumpMap: mangoTex.fleshBump,
-        bumpScale: 0.016,
-        roughness: 0.44,
-        clearcoat: 0.25,
-        clearcoatRoughness: 0.34,
-      });
-      const cut = new THREE.MeshPhysicalMaterial({
-        map: phase4Tex.cutFleshAlbedo,
-        bumpMap: mangoTex.fleshBump,
-        bumpScale: 0.01,
-        roughness: 0.36,
-        clearcoat: 0.38,
-        clearcoatRoughness: 0.26,
-      });
-      return { outer, cut, pair: [outer, cut] };
+    // Share 2 materials across all 20 chunks instead of allocating 40 separate materials
+    const outerMat = new THREE.MeshPhysicalMaterial({
+      map: mangoTex.fleshAlbedo,
+      bumpMap: mangoTex.fleshBump,
+      bumpScale: 0.016,
+      roughness: 0.44,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.34,
     });
 
-    return { mangoTex, phase4Tex, chunks, seedGeo, seedMat, chunkMaterials };
+    const cutMat = new THREE.MeshPhysicalMaterial({
+      map: phase4Tex.cutFleshAlbedo,
+      bumpMap: mangoTex.fleshBump,
+      bumpScale: 0.01,
+      roughness: 0.36,
+      clearcoat: 0.38,
+      clearcoatRoughness: 0.26,
+    });
+
+    return {
+      mangoTex,
+      phase4Tex,
+      chunks,
+      seedGeo,
+      seedMat,
+      outerMat,
+      cutMat,
+      materialPair: [outerMat, cutMat],
+    };
   }, []);
 
   useEffect(() => {
@@ -76,10 +82,8 @@ function ProceduralMangoCutRig() {
       assets.chunks.forEach((c) => c.geo.dispose());
       assets.seedGeo.dispose();
       assets.seedMat.dispose();
-      assets.chunkMaterials.forEach((m) => {
-        m.outer.dispose();
-        m.cut.dispose();
-      });
+      assets.outerMat.dispose();
+      assets.cutMat.dispose();
       assets.mangoTex.dispose();
       assets.phase4Tex.dispose();
     };
@@ -96,12 +100,10 @@ function ProceduralMangoCutRig() {
     const drop = chunksState.drop;
     const seedDrop = cutState.seedDrop;
 
-    // Mango assembly world transform right at the slice stage
     _mangoOrigin.set(mango.x, mango.y, mango.z);
     _mangoRot.set(mango.roll, mango.spin, mango.tilt);
     _mangoQuat.setFromEuler(_mangoRot);
 
-    // Fibrous central seed (`gutli`) drops away gracefully during slice separation
     const seedMesh = seedRef.current;
     if (seedMesh) {
       seedMesh.visible = seedDrop < 0.995;
@@ -117,7 +119,6 @@ function ProceduralMangoCutRig() {
       }
     }
 
-    // Jar target frame & mouth control point
     _jarRot.set(0, jarState.spin, 0);
     _jarQuat.setFromEuler(_jarRot);
     const mouthY = jarState.y + 1.38 * jarState.scale;
@@ -126,26 +127,21 @@ function ProceduralMangoCutRig() {
     for (let i = 0; i < assets.chunks.length; i++) {
       const chunk = assets.chunks[i];
       const mesh = chunkRefs.current[i];
-      const mats = assets.chunkMaterials[i];
-      if (!chunk || !mesh || !mats) continue;
+      if (!chunk || !mesh) continue;
 
-      // Suspended split world pose (`P0`)
       _localPos.copy(chunk.origin).addScaledVector(chunk.explodeOffset, split);
       _localPos.multiplyScalar(mango.scale).applyQuaternion(_mangoQuat);
       _p0.copy(_mangoOrigin).add(_localPos);
 
-      // Staggered fall progress into jar (`t_k`) across 20 pieces
       const rawT = THREE.MathUtils.clamp((drop - chunk.staggerOrder * 0.024) / 0.52, 0, 1);
       const t = rawT * rawT * (3 - 2 * rawT);
 
-      // Packed jar world pose (`P2`) rotating together with jar spin
       _slotOffset.copy(chunk.jarSlot).multiplyScalar(jarState.scale).applyQuaternion(_jarQuat);
       _p2.set(jarState.x + _slotOffset.x, jarState.y + _slotOffset.y, _slotOffset.z);
 
       if (t <= 0.0001) {
         mesh.position.copy(_p0);
       } else {
-        // Quadratic Bezier arc passing smoothly through open jar neck (`P1`) into jar bed (`P2`)
         const inv = 1 - t;
         _arcPos
           .set(0, 0, 0)
@@ -155,10 +151,8 @@ function ProceduralMangoCutRig() {
         mesh.position.copy(_arcPos);
       }
 
-      // Orientation interpolation from slice tumble -> packed jar rest
       _splitQuat.setFromEuler(chunk.explodeRotation);
       _splitQuat.premultiply(_mangoQuat);
-      // Slight mid-air flip during fall
       _dropQuat.setFromEuler(chunk.jarRotation).premultiply(_jarQuat);
       _curQuat.slerpQuaternions(_splitQuat, _dropQuat, t);
       if (t > 0 && t < 1) {
@@ -170,18 +164,15 @@ function ProceduralMangoCutRig() {
       }
       mesh.quaternion.copy(_curQuat);
 
-      // Uniformly fit pickle pieces comfortably inside the glass bottle scale
       const chunkScale = THREE.MathUtils.lerp(mango.scale, jarState.scale * 0.66, t);
       mesh.scale.setScalar(chunkScale);
-
-      // Progressive golden mustard-oil & spice glaze once submerged
-      const submerge = THREE.MathUtils.clamp((t - 0.66) / 0.3, 0, 1);
-      const glaze = Math.max(submerge, chunksState.glaze * submerge);
-      mats.outer.color.lerpColors(RAW_OUTER_TINT, PICKLED_OUTER_TINT, glaze);
-      mats.cut.color.lerpColors(RAW_CUT_TINT, PICKLED_CUT_TINT, glaze);
-      mats.outer.roughness = THREE.MathUtils.lerp(0.44, 0.22, glaze);
-      mats.cut.roughness = THREE.MathUtils.lerp(0.36, 0.18, glaze);
     }
+
+    const glaze = chunksState.glaze;
+    assets.outerMat.color.lerpColors(RAW_OUTER_TINT, PICKLED_OUTER_TINT, glaze);
+    assets.cutMat.color.lerpColors(RAW_CUT_TINT, PICKLED_CUT_TINT, glaze);
+    assets.outerMat.roughness = THREE.MathUtils.lerp(0.44, 0.22, glaze);
+    assets.cutMat.roughness = THREE.MathUtils.lerp(0.36, 0.18, glaze);
   });
 
   return (
@@ -193,23 +184,18 @@ function ProceduralMangoCutRig() {
         castShadow
         receiveShadow
       />
-      {assets.chunks.map((chunk, i) => {
-        const mats = assets.chunkMaterials[i];
-        if (!mats) return null;
-        return (
-          <mesh
-            key={chunk.id}
-            ref={(el) => {
-              chunkRefs.current[i] = el;
-            }}
-            geometry={chunk.geo}
-            material={mats.pair}
-            renderOrder={1}
-            castShadow
-            receiveShadow
-          />
-        );
-      })}
+      {assets.chunks.map((chunk, i) => (
+        <mesh
+          key={chunk.id}
+          ref={(el) => {
+            chunkRefs.current[i] = el;
+          }}
+          geometry={chunk.geo}
+          material={assets.materialPair}
+          renderOrder={1}
+          receiveShadow
+        />
+      ))}
     </group>
   );
 }

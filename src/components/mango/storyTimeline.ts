@@ -19,6 +19,12 @@ export interface StoryTimelineSetupOptions {
   root: HTMLElement;
   progressBarEl?: HTMLElement | null;
   chapterLabelEl?: HTMLElement | null;
+  sceneAlreadyReady?: boolean;
+}
+
+export interface StoryTimelineController {
+  cleanup: () => void;
+  notifySceneReady: () => void;
 }
 
 const CHAPTER_NAMES = [
@@ -43,10 +49,13 @@ export function setupMangoStory({
   root,
   progressBarEl,
   chapterLabelEl,
-}: StoryTimelineSetupOptions): () => void {
+  sceneAlreadyReady = false,
+}: StoryTimelineSetupOptions): StoryTimelineController {
   gsap.registerPlugin(ScrollTrigger);
 
   const mm = gsap.matchMedia();
+  let sceneReady = sceneAlreadyReady;
+  let triggerIntroDrop: (() => void) | null = null;
 
   // 1. Reduced motion: static finished jar + readable chapters without scroll-pin motion
   mm.add("(prefers-reduced-motion: reduce)", () => {
@@ -134,8 +143,7 @@ export function setupMangoStory({
       }
 
       const introTl = gsap.timeline({
-        delay: 0.28,
-        paused: startedMidScroll,
+        paused: true,
         onComplete: () => {
           introOffset.weight = 0;
         },
@@ -167,6 +175,19 @@ export function setupMangoStory({
             { burst: 1, duration: 1.45, ease: "power1.out" },
             0.56,
           );
+
+        triggerIntroDrop = () => {
+          if (window.scrollY > 4 || introOffset.weight === 0) return;
+          if (!introTl.isActive() && introTl.progress() === 0) {
+            introTl.play(0);
+          }
+        };
+
+        if (sceneReady) {
+          triggerIntroDrop();
+        }
+      } else {
+        triggerIntroDrop = null;
       }
 
       gsap.set([".story-ch1", ".story-ch2", ".story-ch3", ".story-ch4", ".story-ch5"], {
@@ -723,5 +744,14 @@ export function setupMangoStory({
     root,
   );
 
-  return () => mm.revert();
+  return {
+    cleanup: () => {
+      triggerIntroDrop = null;
+      mm.revert();
+    },
+    notifySceneReady: () => {
+      sceneReady = true;
+      triggerIntroDrop?.();
+    },
+  };
 }

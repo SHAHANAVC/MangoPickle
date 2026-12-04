@@ -147,7 +147,7 @@ export function AamrasaSections() {
               {activeVariant.description}
             </p>
 
-            {/* Jar size selector */}
+            {/* Jar size selector cards */}
             <div className="mt-8">
               <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
                 Select Jar Format
@@ -161,14 +161,16 @@ export function AamrasaSections() {
                       type="button"
                       onClick={() => setSelectedJar(variant.id)}
                       aria-pressed={active}
-                      className={`min-h-11 rounded-md border px-5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                      className={`aamrasa-card aamrasa-btn group min-h-11 rounded-lg border px-5 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                         active
                           ? "border-primary bg-primary/15 text-foreground"
-                          : "border-border bg-card/50 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                          : "border-border bg-card/50 text-muted-foreground hover:bg-card/80 hover:text-foreground"
                       }`}
                     >
-                      <span className="block text-sm font-medium">{variant.label}</span>
-                      <span className="block text-xs text-primary">{variant.price}</span>
+                      <span className="block text-sm font-medium transition-colors group-hover:text-foreground">
+                        {variant.label}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-primary">{variant.price}</span>
                     </button>
                   );
                 })}
@@ -200,7 +202,7 @@ export function AamrasaSections() {
               <button
                 type="button"
                 onClick={handleReserveScroll}
-                className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-6 py-3 text-xs font-medium uppercase tracking-[0.25em] text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="aamrasa-btn inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-6 py-3 text-xs font-medium uppercase tracking-[0.25em] text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 Reserve {activeVariant.label}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -212,7 +214,7 @@ export function AamrasaSections() {
           </div>
 
           {/* Tasting & Craft Profile card */}
-          <div className="rounded-xl border border-border/70 bg-card/60 p-8 lg:col-span-6">
+          <div className="aamrasa-card rounded-xl border border-border/70 bg-card/60 p-8 lg:col-span-6">
             <div className="flex items-center justify-between border-b border-border/60 pb-4">
               <span className="text-xs uppercase tracking-[0.35em] text-primary">
                 Tasting Profile
@@ -222,14 +224,19 @@ export function AamrasaSections() {
 
             <div className="mt-6 space-y-5">
               {FLAVOR_NOTES.map((note) => (
-                <div key={note.label}>
+                <div
+                  key={note.label}
+                  className="group/bar rounded-md p-1.5 -mx-1.5 transition-colors hover:bg-secondary/35"
+                >
                   <div className="flex justify-between text-xs uppercase tracking-[0.2em]">
-                    <span className="text-foreground">{note.label}</span>
+                    <span className="text-foreground transition-colors group-hover/bar:text-primary">
+                      {note.label}
+                    </span>
                     <span className="text-primary">{note.value}%</span>
                   </div>
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
                     <div
-                      className="h-full rounded-full bg-primary"
+                      className="h-full rounded-full bg-primary transition-all duration-300 group-hover/bar:brightness-110"
                       style={{ width: `${note.value}%` }}
                     />
                   </div>
@@ -271,10 +278,13 @@ export function AamrasaSections() {
             {INGREDIENTS.map((item) => (
               <li
                 key={item.name}
-                className="rounded-lg border border-border/60 bg-card/50 p-6 transition-colors hover:border-primary/40"
+                className="aamrasa-card group rounded-lg border border-border/60 bg-card/50 p-6 hover:bg-card/85"
               >
+                <div className="mb-4 h-[1px] w-full origin-left scale-x-0 bg-primary/70 transition-transform duration-300 motion-reduce:transition-none group-hover:scale-x-100" />
                 <p className="text-[11px] uppercase tracking-[0.3em] text-primary">{item.origin}</p>
-                <h3 className="mt-2 font-display text-2xl text-foreground">{item.name}</h3>
+                <h3 className="mt-2 font-display text-2xl text-foreground transition-colors duration-200 group-hover:text-primary">
+                  {item.name}
+                </h3>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{item.detail}</p>
               </li>
             ))}
@@ -305,9 +315,19 @@ export function AamrasaSections() {
 
           <div className="mt-14 grid gap-8 md:grid-cols-3">
             {CRAFT_PILLARS.map((pillar) => (
-              <article key={pillar.step} className="border-t border-primary/40 pt-6">
-                <span className="font-display text-3xl text-primary">{pillar.step}</span>
-                <h3 className="mt-3 font-display text-2xl text-foreground">{pillar.title}</h3>
+              <article
+                key={pillar.step}
+                className="aamrasa-card group rounded-xl border border-border/60 bg-card/35 p-7 hover:bg-card/70"
+              >
+                <div className="flex items-center justify-between border-b border-border/50 pb-4">
+                  <span className="font-display text-3xl text-primary transition-transform duration-300 motion-reduce:transition-none group-hover:scale-110">
+                    {pillar.step}
+                  </span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary/40 transition-colors duration-300 group-hover:bg-primary" />
+                </div>
+                <h3 className="mt-5 font-display text-2xl text-foreground transition-colors duration-200 group-hover:text-primary">
+                  {pillar.title}
+                </h3>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{pillar.copy}</p>
               </article>
             ))}
@@ -337,36 +357,40 @@ export function AamrasaSections() {
               </p>
 
               <div className="mt-8 space-y-4 text-sm text-muted-foreground">
-                <p className="flex items-start gap-3">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span>
-                    <strong className="font-medium text-foreground">
-                      Konkan Kitchen &amp; Cellar
-                    </strong>
-                    <br />
-                    Pawas Coastal Road, Ratnagiri · Maharashtra 415616
-                  </span>
-                </p>
-                <p className="flex items-start gap-3">
-                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span>
-                    <strong className="font-medium text-foreground">
-                      Direct Dispatch &amp; Tasting
-                    </strong>
-                    <br />
-                    <a
-                      href="mailto:hello@aamrasa.in"
-                      className="underline decoration-primary/50 underline-offset-4 hover:text-primary"
-                    >
-                      hello@aamrasa.in
-                    </a>{" "}
-                    · Tue–Sun, 10:00–19:00 IST
-                  </span>
-                </p>
+                <div className="aamrasa-card rounded-lg border border-border/60 bg-card/45 p-4">
+                  <p className="flex items-start gap-3">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>
+                      <strong className="font-medium text-foreground">
+                        Konkan Kitchen &amp; Cellar
+                      </strong>
+                      <br />
+                      Pawas Coastal Road, Ratnagiri · Maharashtra 415616
+                    </span>
+                  </p>
+                </div>
+                <div className="aamrasa-card rounded-lg border border-border/60 bg-card/45 p-4">
+                  <p className="flex items-start gap-3">
+                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>
+                      <strong className="font-medium text-foreground">
+                        Direct Dispatch &amp; Tasting
+                      </strong>
+                      <br />
+                      <a
+                        href="mailto:hello@aamrasa.in"
+                        className="underline decoration-primary/50 underline-offset-4 hover:text-primary"
+                      >
+                        hello@aamrasa.in
+                      </a>{" "}
+                      · Tue–Sun, 10:00–19:00 IST
+                    </span>
+                  </p>
+                </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-border/70 bg-card/70 p-6 sm:p-8 lg:col-span-7">
+            <div className="aamrasa-card rounded-xl border border-border/70 bg-card/70 p-6 sm:p-8 lg:col-span-7">
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
@@ -448,7 +472,7 @@ export function AamrasaSections() {
                 <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
                   <button
                     type="submit"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-6 py-3 text-xs font-medium uppercase tracking-[0.25em] text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="aamrasa-btn inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-6 py-3 text-xs font-medium uppercase tracking-[0.25em] text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     Request Batch Dispatch
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />

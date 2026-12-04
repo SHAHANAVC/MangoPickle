@@ -108,8 +108,18 @@
   --sidebar-accent-foreground: oklch(0.95 0.03 85);
   --sidebar-border: oklch(0.32 0.03 50);
   --sidebar-ring: oklch(0.78 0.16 70);
-  --spotlight: radial-gradient(circle at 50% 50%, oklch(0.42 0.06 70 / 0.55) 0%, oklch(0.2 0.03 50 / 0.3) 30%, transparent 60%);
-  --vignette: radial-gradient(ellipse at center, transparent 20%, oklch(0.12 0.02 50 / 0.85) 75%, oklch(0.1 0.02 50) 100%);
+  --spotlight: radial-gradient(
+    circle at 50% 50%,
+    oklch(0.42 0.06 70 / 0.55) 0%,
+    oklch(0.2 0.03 50 / 0.3) 30%,
+    transparent 60%
+  );
+  --vignette: radial-gradient(
+    ellipse at center,
+    transparent 20%,
+    oklch(0.12 0.02 50 / 0.85) 75%,
+    oklch(0.1 0.02 50) 100%
+  );
 }
 
 .dark {
@@ -156,5 +166,79 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+  }
+}
+
+@layer components {
+  .aamrasa-card {
+    position: relative;
+    overflow: hidden;
+    transition:
+      border-color 260ms ease-out,
+      box-shadow 260ms ease-out,
+      background-color 260ms ease-out,
+      translate 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .aamrasa-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      240px circle at 50% 0%,
+      oklch(0.78 0.16 70 / 0.14),
+      transparent 70%
+    );
+    transition: opacity 280ms ease-out;
+  }
+
+  .aamrasa-card:focus-within {
+    border-color: oklch(0.78 0.16 70 / 0.55);
+    box-shadow: 0 12px 32px -12px oklch(0.06 0.02 50 / 0.85);
+  }
+
+  .aamrasa-card:focus-within::before {
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .aamrasa-card:hover {
+      border-color: oklch(0.78 0.16 70 / 0.55);
+      box-shadow:
+        0 18px 36px -14px oklch(0.06 0.02 50 / 0.9),
+        0 0 0 1px oklch(0.78 0.16 70 / 0.14);
+    }
+
+    .aamrasa-card:hover::before {
+      opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .aamrasa-card:hover {
+        translate: 0 -4px;
+      }
+    }
+  }
+
+  .aamrasa-btn {
+    transition:
+      background-color 180ms ease-out,
+      border-color 180ms ease-out,
+      box-shadow 180ms ease-out,
+      scale 150ms ease-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .aamrasa-btn:hover {
+      box-shadow: 0 10px 24px -10px oklch(0.78 0.16 70 / 0.45);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .aamrasa-btn:active {
+      scale: 0.975;
+    }
   }
 }
